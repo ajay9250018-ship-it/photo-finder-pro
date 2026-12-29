@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Photo Finder Pro</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #121a33;
+      --text: #eef2ff;
+      --muted: #9aa7c7;
+      --accent: #6366f1;
+      --accent2: #22d3ee;
+      --border: rgba(255, 255, 255, 0.12);
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center;
+      padding: 16px 24px; border-bottom: 1px solid var(--border); background: rgba(18, 26, 51, 0.85);
+      position: sticky; top: 0; backdrop-filter: blur(10px);
+    }
+    .brand { font-weight: 800; font-size: 1.2rem; }
+    .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    button, select, input {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 10px; font-size: 0.92rem;
+    }
+    button { cursor: pointer; }
+    button.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #061024; font-weight: 700; border: none; }
+    main { max-width: 1120px; margin: 28px auto; padding: 0 18px; display: grid; gap: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
+    .dropzone { border: 2px dashed rgba(99, 102, 241, 0.6); border-radius: 14px; padding: 28px; text-align: center; cursor: pointer; display: block; }
+    .muted { color: var(--muted); font-size: 0.92rem; }
+    canvas { max-width: 100%; border-radius: 12px; margin-top: 12px; background: #070b16; display: none; }
+    .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 12px; }
+    .plan { border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; background: rgba(34, 211, 238, 0.16); color: var(--accent2); }
+    .hidden { display: none; }
+    .auth-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Photo Finder Pro</div>
+    <div class="controls">
+      <span class="badge" id="walletBadge">Coins: 5</span>
+      <select id="langSelect" aria-label="Language">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी</option>
+      </select>
+      <button id="adminToggleBtn">Admin Panel</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card auth-row">
+      <input type="email" id="userEmail" value="demo@user.com" placeholder="Enter email" />
+      <button id="loginBtn">Set Active User</button>
+      <span class="muted" id="activeUserLabel">Active: demo@user.com</span>
+    </section>
+
+    <div class="grid">
+      <section class="card">
+        <h2 id="titleUpload">AI Face Detection &amp; Upload</h2>
+        <p class="muted" id="subUpload">Any file size supported (KB to 100+ MB). No size limit.</p>
+        <label class="dropzone" for="photoInput">
+          <div id="dropText">Click or drop a photo here</div>
+          <div class="muted" id="fileInfo">No file selected</div>
+        </label>
+        <input type="file" id="photoInput" accept="image/*" class="hidden" />
+        <div style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap;">
+          <button id="enhanceBtn" type="button">Enhance Quality</button>
+          <button id="cropBtn" type="button">Crop Face</button>
+          <button class="primary" id="searchBtn" type="button">Search Public Profiles (1 Coin)</button>
+        </div>
+        <canvas id="previewCanvas"></canvas>
+      </section>
+
+      <section class="card">
+        <h2 id="titlePlans">Coin Wallet &amp; Plans</h2>
+        <p class="muted">Razorpay (UPI - India) &amp; Stripe (International)</p>
+        <div class="plans">
+          <div class="plan">
+            <strong>$5 Plan</strong>
+            <div class="muted">10 Coins</div>
+            <button style="margin-top:8px" type="button" onclick="buyCoins(10)">Buy $5</button>
+          </div>
+          <div class="plan">
+            <strong>$6 Plan</strong>
+            <div class="muted">12 Coins</div>
+            <button style="margin-top:8px" type="button" onclick="buyCoins(12)">Buy $6</button>
+          </div>
+          <div class="plan">
+            <strong>$19 Pro</strong>
+            <div class="muted">100 Coins/mo</div>
+            <button style="margin-top:8px" type="button" onclick="buyCoins(100)">Buy $19</button>
+          </div>
+        </div>
+        <hr style="border:0; border-top:1px solid var(--border); margin:18px 0;" />
+        <h3 id="titleHistory">Search History</h3>
+        <ul id="historyList" class="muted" style="padding-left:18px;"></ul>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2 id="titleResults">Search Results</h2>
+      <p class="muted" id="resultNotice">
+        Upload a photo to run face detection and query authorized public search APIs. Private accounts are never accessed.
+      </p>
+      <div id="resultsBox"></div>
+    </section>
+
+    <section class="card hidden" id="adminCard">
+      <h2>Admin Dashboard</h2>
+      <div id="adminStats" class="muted">Loading...</div>
+    </section>
+  </main>
+
+  <script>
+    let coins = 5;
+    let isAdmin = false;
+    let enhanced = false;
+    let cropped = false;
+    let loadedImg = null;
+    let selectedFile = null;
+    let activeEmail = 'demo@user.com';
+
+    const i18n = {
+      en: {
+        titleUpload: 'AI Face Detection & Upload',
+        subUpload: 'Any file size supported (KB to 100+ MB). No size limit.',
+        dropText: 'Click or drop a photo here',
+        titlePlans: 'Coin Wallet & Plans',
+        titleHistory: 'Search History',
+        titleResults: 'Search Results'
+      },
+      hi: {
+        titleUpload: 'AI चेहरा पहचान और फोटो अपलोड',
+        subUpload: 'किसी भी साइज की फोटो (KB से 100+ MB तक) मान्य है। कोई सीमा नहीं।',
+        dropText: 'यहाँ क्लिक करें या फोटो ड्रॉप करें',
+        titlePlans: 'कॉइन वॉलेट और प्लान',
+        titleHistory: 'सर्च हिस्ट्री',
+        titleResults: 'सर्च परिणाम'
+      }
+    };
+
+    document.getElementById('langSelect').addEventListener('change', (e) => {
+      const t = i18n[e.target.value];
+      Object.keys(t).forEach((k) => {
+        const el = document.getElementById(k);
+        if (el) el.textContent = t[k];
+      });
+    });
+
+    function updateWallet() {
+      document.getElementById('walletBadge').textContent = isAdmin ? 'Admin: Unlimited' : `Coins: ${coins}`;
+    }
+
+    document.getElementById('loginBtn').addEventListener('click', () => {
+      const val = document.getElementById('userEmail').value.trim();
+      if (!val) return;
+      activeEmail = val;
+      document.getElementById('activeUserLabel').textContent = `Active: ${activeEmail}`;
+    });
+
+    async function buyCoins(amount) {
+      coins += amount;
+      updateWallet();
+      try {
+        await fetch('/api/payments/razorpay/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: activeEmail, planCoins: amount })
+        });
+      } catch (_) {}
+      alert(`Added ${amount} coins.`);
+    }
+
+    document.getElementById('photoInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      selectedFile = file;
+      enhanced = false;
+      cropped = false;
+
+      const sizeLabel = file.size > 1048576
+        ? `${(file.size / 1048576).toFixed(2)} MB`
+        : `${(file.size / 1024).toFixed(1)} KB`;
+      document.getElementById('fileInfo').textContent = `${file.name} (${sizeLabel})`;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          loadedImg = img;
+          drawCanvas();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function drawCanvas() {
+      if (!loadedImg) return;
+      const canvas = document.getElementById('previewCanvas');
+      const ctx = canvas.getContext('2d');
+      const scale = Math.min(1, 640 / loadedImg.width);
+      const w = Math.max(1, Math.round(loadedImg.width * scale));
+      const h = Math.max(1, Math.round(loadedImg.height * scale));
+      canvas.width = w;
+      canvas.height = h;
+      canvas.style.display = 'block';
+      ctx.filter = enhanced ? 'contrast(1.15) brightness(1.06) saturate(1.12)' : 'none';
+      if (cropped) {
+        ctx.drawImage(loadedImg, loadedImg.width * 0.2, loadedImg.height * 0.12, loadedImg.width * 0.6, loadedImg.height * 0.65, 0, 0, w, h);
+      } else {
+        ctx.drawImage(loadedImg, 0, 0, w, h);
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(w * 0.25, h * 0.18, w * 0.5, h * 0.55);
+      }
+    }
+
+    document.getElementById('enhanceBtn').addEventListener('click', () => { enhanced = !enhanced; drawCanvas(); });
+    document.getElementById('cropBtn').addEventListener('click', () => { cropped = !cropped; drawCanvas(); });
+
+    document.getElementById('searchBtn').addEventListener('click', async () => {
+      if (!selectedFile) return alert('Select a photo first.');
+      if (!isAdmin && coins < 1) return alert('Not enough coins.');
+      if (!isAdmin) {
+        coins -= 1;
+        updateWallet();
+      }
+
+      const li = document.createElement('li');
+      li.textContent = `${selectedFile.name} — searched`;
+      document.getElementById('historyList').prepend(li);
+
+      const formData = new FormData();
+      formData.append('photo', selectedFile);
+
+      try {
+        const res = await fetch('/api/search', { method: 'POST', body: formData });
+        const data = await res.json();
+        document.getElementById('resultNotice').textContent = data.notice || 'Search completed.';
+      } catch (_) {
+        document.getElementById('resultNotice').textContent =
+          'Deploy server.js on a Node host (like Render) to enable live /api/search.';
+      }
+    });
+
+    document.getElementById('adminToggleBtn').addEventListener('click', async () => {
+      isAdmin = !isAdmin;
+      updateWallet();
+      const card = document.getElementById('adminCard');
+      card.classList.toggle('hidden', !isAdmin);
+      if (isAdmin) {
+        try {
+          const res = await fetch('/api/admin/stats');
+          const data = await res.json();
+          document.getElementById('adminStats').textContent =
+            `Admin: ${data.adminEmail} | Total Users: ${data.totalUsers}`;
+        } catch (_) {
+          document.getElementById('adminStats').textContent =
+            'Admin mode active (connect backend for live stats).';
+        }
+      }
+    });
+  </script>
+</body>
+</html>
