@@ -51,15 +51,15 @@
         <option value="en">English</option>
         <option value="hi">हिन्दी</option>
       </select>
-      <button id="adminToggleBtn">Admin Panel</button>
+      <button id="adminToggleBtn" type="button">Admin Panel</button>
     </div>
   </header>
 
   <main>
     <section class="card auth-row">
-      <input type="email" id="userEmail" value="demo@user.com" placeholder="Enter email" />
-      <button id="loginBtn">Set Active User</button>
-      <span class="muted" id="activeUserLabel">Active: demo@user.com</span>
+      <input type="email" id="userEmail" value="Ajay9250018@gmail.com" placeholder="Enter email" />
+      <button id="loginBtn" type="button">Set Active User</button>
+      <span class="muted" id="activeUserLabel">Active: Ajay9250018@gmail.com</span>
     </section>
 
     <div class="grid">
@@ -114,8 +114,12 @@
     </section>
 
     <section class="card hidden" id="adminCard">
-      <h2>Admin Dashboard</h2>
-      <div id="adminStats" class="muted">Loading...</div>
+      <h2>Admin Dashboard (Owner Unlock)</h2>
+      <div id="ownerPinGate" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+        <input type="password" id="ownerPinInput" placeholder="Enter Owner PIN" maxlength="30" />
+        <button id="unlockOwnerBtn" type="button" class="primary">Unlock Free Owner Mode</button>
+      </div>
+      <div id="adminStats" class="muted">Enter your Gmail above and Owner PIN to unlock unlimited free searches.</div>
     </section>
   </main>
 
@@ -126,7 +130,7 @@
     let cropped = false;
     let loadedImg = null;
     let selectedFile = null;
-    let activeEmail = 'demo@user.com';
+    let activeEmail = 'Ajay9250018@gmail.com';
 
     const i18n = {
       en: {
@@ -163,6 +167,8 @@
       const val = document.getElementById('userEmail').value.trim();
       if (!val) return;
       activeEmail = val;
+      isAdmin = false;
+      updateWallet();
       document.getElementById('activeUserLabel').textContent = `Active: ${activeEmail}`;
     });
 
@@ -252,21 +258,31 @@
       }
     });
 
-    document.getElementById('adminToggleBtn').addEventListener('click', async () => {
-      isAdmin = !isAdmin;
-      updateWallet();
-      const card = document.getElementById('adminCard');
-      card.classList.toggle('hidden', !isAdmin);
-      if (isAdmin) {
-        try {
-          const res = await fetch('/api/admin/stats');
-          const data = await res.json();
-          document.getElementById('adminStats').textContent =
-            `Admin: ${data.adminEmail} | Total Users: ${data.totalUsers}`;
-        } catch (_) {
-          document.getElementById('adminStats').textContent =
-            'Admin mode active (connect backend for live stats).';
-        }
+    document.getElementById('adminToggleBtn').addEventListener('click', () => {
+      document.getElementById('adminCard').classList.toggle('hidden');
+    });
+
+    document.getElementById('unlockOwnerBtn').addEventListener('click', async () => {
+      const email = document.getElementById('userEmail').value.trim();
+      const pin = document.getElementById('ownerPinInput').value.trim();
+
+      try {
+        const res = await fetch('/api/auth/owner-unlock', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, pin })
+        });
+        const data = await res.json();
+        if (!data.ok) return alert(data.error || 'Unlock failed.');
+
+        isAdmin = true;
+        activeEmail = data.email;
+        document.getElementById('activeUserLabel').textContent = `Active: ${activeEmail} (Owner)`;
+        updateWallet();
+        document.getElementById('adminStats').textContent =
+          `Verified Owner: ${data.email} | Unlimited Free Searches`;
+      } catch (_) {
+        alert('Backend server not connected yet. Deploy on Render to verify Owner PIN.');
       }
     });
   </script>
