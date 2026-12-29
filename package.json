@@ -1,0 +1,17 @@
+{
+  "name": "photo-finder-pro",
+  "version": "1.0.0",
+  "description": "AI Face Detection & Public Social Photo Search with Unlimited File Size Support",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "multer": "^1.4.5-lts.1",
+    "razorpay": "^2.9.4",
+    "stripe": "^16.2.0"
+  }
+}
